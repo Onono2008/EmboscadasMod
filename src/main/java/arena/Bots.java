@@ -162,6 +162,24 @@ public class Bots {
                 run(server, p.level(), p.position(), b.ally ? cfg.allyCmd : cfg.enemyCmd, b);
             }
             if (b.ready && b.age % 20 == 0) strip(p);
+            // Aliados: van a por el rival mas cercano a ti
+            if (b.ally && b.ready && b.age % 40 == 0 && o != null && o.level() == p.level()) {
+                ServerPlayer rival = null;
+                double best = 48;
+                for (Bot other : BOTS) {
+                    if (other.ally) continue;
+                    ServerPlayer r = server.getPlayerList().getPlayerByName(other.name);
+                    if (r != null && r.level() == o.level() && !r.isDeadOrDying() && o.distanceTo(r) < best) {
+                        rival = r;
+                        best = o.distanceTo(r);
+                    }
+                }
+                if (rival != null && p.distanceTo(rival) > 4) {
+                    p.hurtServer(p.level(), p.level().damageSources().playerAttack(rival), 0.1F);
+                } else if (rival == null && p.distanceTo(o) > 30) {
+                    p.teleportTo(o.getX(), o.getY(), o.getZ()); // que no se quede atras
+                }
+            }
             // VexBot responde a los golpes: se simula uno minimo tuyo para que vaya a por ti
             if (!b.ally && b.ready && b.age % 100 == 31 && o != null && o.level() == p.level()
                     && !o.isCreative() && !o.isSpectator() && o.distanceTo(p) > 6) {
