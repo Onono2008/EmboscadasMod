@@ -162,6 +162,11 @@ public class Bots {
                 run(server, p.level(), p.position(), b.ally ? cfg.allyCmd : cfg.enemyCmd, b);
             }
             if (b.ready && b.age % 20 == 0) strip(p);
+            // VexBot responde a los golpes: se simula uno minimo tuyo para que vaya a por ti
+            if (!b.ally && b.ready && b.age % 100 == 31 && o != null && o.level() == p.level()
+                    && !o.isCreative() && !o.isSpectator() && o.distanceTo(p) > 6) {
+                p.hurtServer(p.level(), p.level().damageSources().playerAttack(o), 0.1F);
+            }
         }
 
         if (!cfg.waves) { timer = 0; next = 0; return; }
