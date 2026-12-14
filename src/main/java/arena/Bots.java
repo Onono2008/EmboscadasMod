@@ -36,6 +36,8 @@ public class Bots {
     private static final Random RANDOM = new Random();
     private static int timer, next;
 
+    public static int count() { return BOTS.size(); }
+
     public static void reset() { BOTS.clear(); timer = 0; next = 0; }
 
     private static void run(MinecraftServer server, ServerLevel level, Vec3 pos, List<String> cmds, Bot b) {
@@ -102,6 +104,19 @@ public class Bots {
         inv.setChanged();
     }
 
+    // Equipo cuando no hay ningun kit asignado al grupo
+    private static void defaultGear(ServerPlayer p) {
+        Inventory inv = p.getInventory();
+        inv.setItem(0, new ItemStack(Items.IRON_SWORD));
+        inv.setItem(1, new ItemStack(Items.COOKED_BEEF, 32));
+        inv.setItem(36, new ItemStack(Items.IRON_BOOTS));
+        inv.setItem(37, new ItemStack(Items.IRON_LEGGINGS));
+        inv.setItem(38, new ItemStack(Items.IRON_CHESTPLATE));
+        inv.setItem(39, new ItemStack(Items.IRON_HELMET));
+        inv.setItem(40, new ItemStack(Items.SHIELD));
+        inv.setChanged();
+    }
+
     private static void strip(ServerPlayer p) {
         Inventory inv = p.getInventory();
         for (String f : ArenaMod.config.banned) {
@@ -142,6 +157,7 @@ public class Bots {
             if (!b.ready && b.age >= 30) {
                 b.ready = true;
                 if (b.kit != null) give(p, b.kit);
+                else defaultGear(p);
                 strip(p);
                 run(server, p.level(), p.position(), b.ally ? cfg.allyCmd : cfg.enemyCmd, b);
             }

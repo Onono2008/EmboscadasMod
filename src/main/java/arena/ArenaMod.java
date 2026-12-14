@@ -1,6 +1,10 @@
 package arena;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -26,8 +30,24 @@ public class ArenaMod implements ModInitializer {
         p.displayClientMessage(Component.literal("Kit guardado: " + name), false);
     }
 
+    private static boolean isAlly(Entity e) {
+        return e instanceof ServerPlayer p && p.getScoreboardName().startsWith("Aliado_");
+    }
+
+    private static boolean isHuman(Entity e) {
+        return e instanceof ServerPlayer p && !isAlly(p) && !p.getScoreboardName().startsWith("Rival_");
+    }
+
     @Override
     public void onInitialize() {
+        // Tu y tus aliados no os podeis hacer dano
+        AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) ->
+                (isHuman(player) && isAlly(entity)) || (isAlly(player) && isHuman(entity))
+                        ? InteractionResult.FAIL : InteractionResult.PASS);
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((victim, source, amount) -> {
+            Entity attacker = source.getEntity();
+            return !((isHuman(attacker) && isAlly(victim)) || (isAlly(attacker) && isHuman(victim)));
+        });
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             Bots.reset();
             config = Config.load(server);
